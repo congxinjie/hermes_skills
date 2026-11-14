@@ -1,7 +1,7 @@
 ---
 name: qqbot-media-upload-troubleshooting
 description: Use when QQ bot can't send images/files but text works.
-version: 1.0.0
+version: 1.1.0
 author: congxinjie
 license: MIT
 metadata:
@@ -114,7 +114,32 @@ echo "$IP $D" | sudo tee -a /etc/hosts
 
 5. **这是权衡，不是纯升级**：改成走代理后，**Clash 挂了机器人会整个离线**（不只媒体）。原 `QQBOT_DIRECT=1` 就是为了防这个。DNS 修好后应改回直连。
 
-6. **不能从网关进程内部重启网关**（会 SIGTERM 自己）。必须让用户在**自己的终端**跑 `hermes gateway restart`。
+6. **不能从网关进程内部重启网关**（会 SIGTERM 自己）。必须让用户在**自己的终端**跑 `hermes gateway restart`.
+
+7. **改走代理之后，必须同步修看门狗的"僵死连接"判据**（本机实测 2026-11）。
+   常见有一个 cron 任务 `qqbot-gateway-watchdog`（`*/5 * * * *`，脚本 `~/.hermes/scripts/qqbot-watchdog.sh`），
+   它检查网关的 socket 是否还绑在**当前网卡 IP** 上，判成"WebSocket 僵死"就重启网关。
+   但改走 Clash 后 socket 全绑在 `127.0.0.1` → `LIVE=0, STALE=1` → **每 5 分钟误重启一次**，
+   用户会不停收到 `⚠️ Gateway shutting down — Your current task will be interrupted`。
+
+   **症状**（一眼可辨）：
+   ```bash
+   journalctl --user -u hermes-gateway --since "40 min ago" --no-pager | grep "Shutdown context"
+   # 每 5 分钟一条 signal=SIGTERM，且 MainPID 一直在变
+   ```
+
+   **修复**：在 `while read -r lip` 循环里先排除回环：
+   ```bash
+   [ -z "$lip" ] && continue
+   case "$lip" in 127.*|::1|0.0.0.0) continue ;; esac
+   ANY=1
+   ```
+
+   **定位方法**（避免真的踩一次才知道是哪个分支）：
+   1. `cronjob list` 找工作名和脚本名
+   2. 读 `~/.hermes/scripts/<script>`
+   3. 生成"只报告不重启"的调试副本（把 `systemctl --user restart "$SVC"` 换成 `echo ">>> WOULD RESTART"`），
+      加 `--force` 跑一遍，看是哪个 `restart_and_report` 分支被触发
 
 ## 验证
 

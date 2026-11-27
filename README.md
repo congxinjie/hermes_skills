@@ -82,6 +82,18 @@ Ships as a working example against the NJUST portal.
 - Three fixes: route the adapter through the proxy (no root), run a local DoH forwarder (permanent), or pin `/etc/hosts` (temporary)
 - Six hard-won pitfalls, e.g. **`QQBOT_DIRECT=0` does not work** — the code is `not bool(os.getenv(...))` and `bool("0")` is `True`, so you must delete the line or set it to empty; and `DNSOverTLS=yes` also forces DoT onto the DHCP-supplied resolver, which takes the whole box offline
 
+### 7. `chinese-lab-report`
+
+**Use when writing a Chinese course lab report (.docx or LaTeX) from an instrument manual + oscilloscope screenshots.**
+
+Two output routes from one content source, plus the parts that actually bite:
+
+- **One content script → docx and LaTeX**: write `H()/P()/TBL()/FIG()` calls once; `templates/py2tex.py` compiles the same file into a 南理工-facing `.tex`, so the two versions can never diverge (verified: 34 pages, 0 errors)
+- **Reading 37 scope screenshots**: never trust eyeball ordering. Draw a yellow label with the figure number **onto each cropped strip** (`scripts/scope_readings_montage.py`) and read label+value together — two batches got silently shifted by 1–2 positions before this
+- **OCR cross-check** (`scripts/ocr_scope.py`): `rapidocr-onnxruntime` via pip, no root needed (`tesseract` needs `pkexec`, which frequently has no auth agent). Crop 0.78–0.99 of the height and upscale 2×, or accuracy collapses
+- **分析 not 描述**: every 结果分析 paragraph must carry a measured value + theory value + error + cause. "如图所示…" is a rejected draft
+- LaTeX traps that cost real time: **Unicode `≥ ± · Σ µ` vanish silently** under XeLaTeX (map them to `$\geq$` …), `\caption` outside a float, and **ctexart ignores `twoside`** — mirror headers/footers with `\ifodd\value{page}` instead
+
 ## Install
 
 Copy a skill folder into your Hermes skills directory:
@@ -93,6 +105,7 @@ cp -r github-stable-access       ~/.hermes/skills/github/
 cp -r linux-wifi-hotspot         ~/.hermes/skills/sysadmin/
 cp -r campus-portal-autologin    ~/.hermes/skills/sysadmin/
 cp -r qqbot-media-upload-troubleshooting ~/.hermes/skills/messaging/
+cp -r chinese-lab-report            ~/.hermes/skills/productivity/
 ```
 
 Hermes discovers `SKILL.md` files automatically. For the watchdog, install the unit as a systemd user service and enable it.

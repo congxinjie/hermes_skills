@@ -94,6 +94,38 @@ Two output routes from one content source, plus the parts that actually bite:
 - **分析 not 描述**: every 结果分析 paragraph must carry a measured value + theory value + error + cause. "如图所示…" is a rejected draft
 - LaTeX traps that cost real time: **Unicode `≥ ± · Σ µ` vanish silently** under XeLaTeX (map them to `$\geq$` …), `\caption` outside a float, and **ctexart ignores `twoside`** — mirror headers/footers with `\ifodd\value{page}` instead
 
+### 8. `my-rules`
+
+**Use for 排班/实验报告/排版 tasks; loads personal hard rules.**
+
+The cheapest way to make a general model behave like a domain expert: **don't retrain it — externalise your constraints.**
+
+A model's mistakes are self-consistent (wrong premise, clean logic), so "be more careful" never fixes them. What fixes them is a written rule with four mandatory parts:
+
+- **触发条件** — when it applies (keeps the rule from becoming dogma)
+- **规则本身** — something a machine can check
+- **反例** — the failure mode it prevents (stops over-generalisation)
+- **复核日期** — when to re-check it (tool upgrades turn old rules into hazards)
+
+Loop (L1 = human in the loop):
+
+```bash
+python3 scripts/init_library.py          # first run: build ~/经验库 skeleton
+python3 scripts/log_trace.py -t 任务 -w 错误 -r 正确 -d 域
+python3 scripts/promote.py list          # review drafts
+python3 scripts/promote.py ok R01 R06    # promote approved rules
+```
+
+What *not* to do: **scrape forums / group chats to auto-generate rules.** Three reasons, all observed:
+
+1. Correctness is unverifiable — you institutionalise other people's self-consistent errors
+2. Survivor bias — failures don't get written up, and failures are exactly what you need
+3. Abstraction still needs a human: "this is how I soldered *my* board" ≠ "this is how this *class* of board should be soldered"
+
+Grow the library from **your own corrections**, official docs, and your team's own chat — nowhere else.
+
+---
+
 ## Install
 
 Copy a skill folder into your Hermes skills directory:
@@ -106,6 +138,7 @@ cp -r linux-wifi-hotspot         ~/.hermes/skills/sysadmin/
 cp -r campus-portal-autologin    ~/.hermes/skills/sysadmin/
 cp -r qqbot-media-upload-troubleshooting ~/.hermes/skills/messaging/
 cp -r chinese-lab-report            ~/.hermes/skills/productivity/
+cp -r my-rules                     ~/.hermes/skills/productivity/
 ```
 
 Hermes discovers `SKILL.md` files automatically. For the watchdog, install the unit as a systemd user service and enable it.
